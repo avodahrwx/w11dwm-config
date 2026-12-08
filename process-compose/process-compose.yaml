@@ -1,0 +1,228 @@
+# process-compose: the desktop apps, started at logon by the unelevated
+# `process-compose` scheduled task (install-tasks.ps1). Replaces wpm.
+# Control it with `pc` (~/.local/bin/pc.cmd), which adds the port and token:
+# `pc process list`, `pc process restart yasb`, `pc attach`, `pc down`.
+#
+# Model: every app is an `is_daemon` process. `command` (start-app.ps1)
+# starts the app, or adopts it if it is already running, and returns; the
+# probes (check-app.ps1) watch it by process name; `shutdown.command`
+# (stop-app.ps1) stops it. Nothing tracks a PID, so apps that replace their
+# own process on reload or update need no special handling, and restarting
+# process-compose never starts a second copy of anything.
+#
+# Elevated apps (komorebi, LibreHardwareMonitor, CrystalDiskInfo) start
+# through scheduled tasks with no trigger (start-app.ps1 -Task), so
+# process-compose itself stays unelevated and so does everything it starts
+# directly.
+#
+# Shell: commands, probes and shutdown commands run as
+# `powershell.exe -NoProfile "<command>"`. Not cmd /C, the Windows
+# default: process-compose escapes inner quotes as \", which PowerShell
+# reads correctly and cmd doesn't, so quoted paths with spaces broke. Not
+# pwsh either: shell_argument is a single argument, and pwsh takes a bare
+# string as a script file, so it couldn't get -NoProfile and loaded the
+# profile on every probe (~5s). Windows PowerShell 5.1 runs a bare string
+# as -Command, so `-NoProfile` alone works (~0.3s).
+#
+# process-compose expands $VAR / ${VAR} in this file itself: write a
+# PowerShell `$` as `$$`. Keep the logic in the .ps1 files. Quote any
+# command containing ": ", or use a >- block.
+
+version: "0.5"
+ordered_shutdown: true
+log_location: ${LOCALAPPDATA}/process-compose/process-compose.log
+shell:
+  shell_command: powershell.exe
+  shell_argument: -NoProfile
+
+processes:
+  autohotkey:
+    description: Primary AutoHotkey script (key bindings, launcher, switcher)
+    # Found by its hidden "<script path> - AutoHotkey v2.x" window, so other
+    # AutoHotkey scripts don't count. The UIA build runs at high integrity:
+    # process-compose can neither kill it nor message it (UIPI), so stopping
+    # runs exit-ahk.ahk on the UIA build, which asks the script to exit.
+    command: >-
+      ${USERPROFILE}/.config/process-compose/start-app.ps1 -ProcessName AutoHotkey64_UIA
+      -Exe "C:/Program Files/AutoHotkey/v2/AutoHotkey64_UIA.exe"
+      -ArgumentList "${USERPROFILE}\.config\AutoHotKey\autohotkey.ahk"
+      -WorkingDirectory "${USERPROFILE}\.config\AutoHotKey"
+      -WindowClass AutoHotkey -WindowTitlePrefix "${USERPROFILE}\.config\AutoHotKey\autohotkey.ahk - AutoHotkey"
+    is_daemon: true
+    log_location: ${LOCALAPPDATA}/process-compose/autohotkey.log
+    availability:
+      restart: always
+      backoff_seconds: 5
+    readiness_probe:
+      exec: &autohotkey-check
+        command: >-
+          ${USERPROFILE}/.config/process-compose/check-app.ps1 -ProcessName AutoHotkey64_UIA
+          -WindowClass AutoHotkey -WindowTitlePrefix "${USERPROFILE}\.config\AutoHotKey\autohotkey.ahk - AutoHotkey"
+      initial_delay_seconds: 1
+      period_seconds: 2
+      timeout_seconds: 10
+      failure_threshold: 15
+    # 3 failures 10s apart: rides out a script Reload.
+    liveness_probe:
+      exec: *autohotkey-check
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 10
+      failure_threshold: 3
+    shutdown:
+      command: >-
+        ${USERPROFILE}/.config/process-compose/stop-app.ps1 -ProcessName AutoHotkey64_UIA
+        -WindowClass AutoHotkey -WindowTitlePrefix "${USERPROFILE}\.config\AutoHotKey\autohotkey.ahk - AutoHotkey"
+        -CloseCommand "C:/Program Files/AutoHotkey/v2/AutoHotkey64_UIA.exe",
+        "${USERPROFILE}\.config\process-compose\exit-ahk.ahk",
+        "${USERPROFILE}\.config\AutoHotKey\autohotkey.ahk - AutoHotkey"
+        -TimeoutSec 5
+      timeout_seconds: 10
+
+  komorebi:
+    description: Tiling window management (elevated, via scheduled task)
+    depends_on:
+      autohotkey:
+        condition: process_healthy
+    command: ${USERPROFILE}/.config/process-compose/start-app.ps1 -ProcessName komorebi -Task komorebi
+    is_daemon: true
+    log_location: ${LOCALAPPDATA}/process-compose/komorebi.log
+    availability:
+      restart: always
+      backoff_seconds: 5
+    # A cold boot can take 10s+ before komorebi.exe appears: allow ~40s.
+    readiness_probe:
+      exec: &komorebi-check
+        command: ${USERPROFILE}/.config/process-compose/check-app.ps1 -ProcessName komorebi
+      initial_delay_seconds: 2
+      period_seconds: 2
+      timeout_seconds: 10
+      failure_threshold: 20
+    liveness_probe:
+      exec: *komorebi-check
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 10
+      failure_threshold: 3
+    # Ask komorebi to stop so it lets go of windows, then put them back.
+    shutdown:
+      command: >-
+        ${USERPROFILE}/.config/process-compose/stop-app.ps1 -ProcessName komorebi
+        -CloseCommand komorebic.exe, stop -AfterCommand komorebic.exe, restore-windows
+        -TimeoutSec 10
+      timeout_seconds: 20
+
+  librehardwaremonitor:
+    description: Hardware sensors and web server (:8085) for yasb (elevated, via scheduled task)
+    command: ${USERPROFILE}/.config/process-compose/start-app.ps1 -ProcessName LibreHardwareMonitor -Task librehardwaremonitor
+    is_daemon: true
+    log_location: ${LOCALAPPDATA}/process-compose/librehardwaremonitor.log
+    availability:
+      restart: always
+      backoff_seconds: 5
+    readiness_probe:
+      exec: &lhm-check
+        command: ${USERPROFILE}/.config/process-compose/check-app.ps1 -ProcessName LibreHardwareMonitor
+      initial_delay_seconds: 2
+      period_seconds: 2
+      timeout_seconds: 10
+      failure_threshold: 15
+    liveness_probe:
+      exec: *lhm-check
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 10
+      failure_threshold: 3
+    # Elevated, so process-compose can't kill it: the elevated
+    # librehardwaremonitor-stop task (taskkill) does.
+    shutdown:
+      command: >-
+        ${USERPROFILE}/.config/process-compose/stop-app.ps1 -ProcessName LibreHardwareMonitor
+        -CloseCommand schtasks.exe, /Run, /TN, librehardwaremonitor-stop -TimeoutSec 5
+      timeout_seconds: 10
+
+  crystaldiskinfo:
+    description: Disk SMART monitoring in the tray (elevated, via scheduled task)
+    command: ${USERPROFILE}/.config/process-compose/start-app.ps1 -ProcessName DiskInfo64 -Task crystaldiskinfo
+    is_daemon: true
+    log_location: ${LOCALAPPDATA}/process-compose/crystaldiskinfo.log
+    availability:
+      restart: always
+      backoff_seconds: 5
+    readiness_probe:
+      exec: &cdi-check
+        command: ${USERPROFILE}/.config/process-compose/check-app.ps1 -ProcessName DiskInfo64
+      initial_delay_seconds: 2
+      period_seconds: 2
+      timeout_seconds: 10
+      failure_threshold: 15
+    liveness_probe:
+      exec: *cdi-check
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 10
+      failure_threshold: 3
+    shutdown:
+      # Elevated: the crystaldiskinfo-stop task kills it, as for LibreHardwareMonitor.
+      command: >-
+        ${USERPROFILE}/.config/process-compose/stop-app.ps1 -ProcessName DiskInfo64
+        -CloseCommand schtasks.exe, /Run, /TN, crystaldiskinfo-stop -TimeoutSec 5
+      timeout_seconds: 10
+
+  yasb:
+    description: Status bar; restarted if it exits or its bar windows hang
+    depends_on:
+      komorebi:
+        condition: process_healthy
+      librehardwaremonitor:
+        condition: process_healthy
+      crystaldiskinfo:
+        condition: process_healthy
+    # -Hang: on a failed liveness probe process-compose re-runs this
+    # command, without stopping yasb first; start-app.ps1 kills it if hung.
+    command: >-
+      ${USERPROFILE}/.config/process-compose/start-app.ps1 -ProcessName yasb -Exe "C:/Program Files/YASB/yasb.exe"
+      -Hang -StartupGraceSec 45
+    is_daemon: true
+    log_location: ${LOCALAPPDATA}/process-compose/yasb.log
+    availability:
+      restart: always
+      backoff_seconds: 5
+    # Every 10s. 3 failures in a row (~30s) means restart: long enough to
+    # ride out a reload, which leaves yasb missing for a few seconds.
+    # check-app.ps1 skips the hang test for 45s after yasb starts.
+    liveness_probe:
+      exec:
+        command: ${USERPROFILE}/.config/process-compose/check-app.ps1 -ProcessName yasb -Hang -StartupGraceSec 45
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 8
+      failure_threshold: 3
+    shutdown:
+      command: ${USERPROFILE}/.config/process-compose/stop-app.ps1 -ProcessName yasb -CloseCommand yasbc.exe, stop -TimeoutSec 8
+      timeout_seconds: 15
+
+  flowlauncher:
+    description: Flow Launcher; followed across its own restarts and updates
+    # Started through the Squirrel stub, so version upgrades (app-x.y.z
+    # folders) don't break the path. Its hidden "Flow.Launcher" main window
+    # gets WM_CLOSE, which makes Flow save its settings and exit.
+    command: ${USERPROFILE}/.config/process-compose/start-app.ps1 -ProcessName Flow.Launcher -Exe "${USERPROFILE}/AppData/Local/FlowLauncher/Flow.Launcher.exe"
+    is_daemon: true
+    log_location: ${LOCALAPPDATA}/process-compose/flowlauncher.log
+    availability:
+      restart: always
+      backoff_seconds: 5
+    # 3 failures 10s apart: rides out "Restart Flow Launcher" and updates.
+    liveness_probe:
+      exec:
+        command: ${USERPROFILE}/.config/process-compose/check-app.ps1 -ProcessName Flow.Launcher
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 10
+      failure_threshold: 3
+    shutdown:
+      command: >-
+        ${USERPROFILE}/.config/process-compose/stop-app.ps1 -ProcessName Flow.Launcher
+        -WindowTitlePrefix Flow.Launcher -TimeoutSec 8
+      timeout_seconds: 15

@@ -12,7 +12,7 @@ custom status bar and a launcher, themed with Catppuccin Mocha throughout.
 | [AutoHotkey v2](https://www.autohotkey.com/) | All key bindings (replaces whkd), plus a which-key-style app launcher | [`autohotkey/`](autohotkey) | `~/.config/AutoHotKey` |
 | [yasb](https://github.com/amnweb/yasb) | Status bar (replaces komorebi-bar) | [`yasb/`](yasb) | `~/.config/yasb` |
 | [Flow Launcher](https://www.flowlauncher.com/) | Search and launcher (`Ctrl + ~`) | [`flowlauncher/`](flowlauncher) | `%APPDATA%\FlowLauncher` → `~/.config/FlowLauncher` |
-| [wpm](https://github.com/LGUG2Z/wpm) | Process manager. Starts komorebi, LibreHardwareMonitor and CrystalDiskInfo; runs watchdogs that keep yasb, AutoHotkey and Flow Launcher alive | [`wpm/`](wpm) | `~/.config/wpm` |
+| [process-compose](https://github.com/F1bonacc1/process-compose) | Process manager. Starts all of the above at logon (komorebi, LibreHardwareMonitor and CrystalDiskInfo elevated), restarts them if they exit, and restarts yasb if it hangs | [`process-compose/`](process-compose) | `~/.config/process-compose` |
 
 How it all starts at logon (scheduled tasks, elevation, environment): see [`startup/`](startup).
 
@@ -48,11 +48,12 @@ How it all starts at logon (scheduled tasks, elevation, environment): see [`star
 
   ![Left of the bar: launchpad, komorebi controls and layout, workspaces, active window](docs/images/bar-left.png)
   ![Right of the bar: media, system metrics, tray and controls, GitHub and Windows notifications, power menu](docs/images/bar-right.png)
-- **Startup and supervision:** wpm starts the desktop at logon. It runs komorebi elevated
-  through a scheduled task, and LibreHardwareMonitor and CrystalDiskInfo (the bar's drive
-  health widget reads LibreHardwareMonitor) the same way. It runs yasb, the main AutoHotkey script and Flow Launcher
-  through `wpm/watchdog.ps1`, which restarts them if they exit (and yasb if it hangs).
-  [`wpm/README.md`](wpm/README.md) explains why.
+- **Startup and supervision:** process-compose starts the desktop at logon and restarts
+  any app that exits, and yasb if it hangs. It finds each app by process name, so apps that
+  replace their own process on reload or update are followed. komorebi, LibreHardwareMonitor
+  and CrystalDiskInfo (the bar's drive health widget reads LibreHardwareMonitor) run elevated
+  through scheduled tasks. [`process-compose/README.md`](process-compose/README.md) explains how.
+  It replaced wpm in December 2026.
 
 ## About this repo
 
