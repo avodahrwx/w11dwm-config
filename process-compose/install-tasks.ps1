@@ -79,7 +79,39 @@ Register-ScheduledTask -TaskName 'process-compose' -Force `
     -Settings (New-Settings) |
     Select-Object TaskName, State
 
+# An elevated task must not run anything a normal user can change: that
+# would hand admin rights to whoever can write the exe or drop a DLL next to
+# it. The exes come from PATH by default, so check the exe and its folder
+# (also the working directory) and refuse any that grant write access to
+# anyone but SYSTEM, Administrators and TrustedInstaller. This runs
+# elevated, so a test write would succeed; read the ACLs instead.
+function Assert-AdminOnly([string]$Path) {
+    $trusted = 'S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+    # WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete,
+    # ChangePermissions, TakeOwnership. Not Modify/FullControl as flags: they
+    # include the read bits every Users ACE has.
+    # Plus GENERIC_ALL and GENERIC_WRITE.
+    $writeBits = 0x2 -bor 0x4 -bor 0x10 -bor 0x100 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000 -bor 0x40000000
+    foreach ($item in (Get-Item -LiteralPath $Path), (Get-Item -LiteralPath (Split-Path $Path))) {
+        $acl = Get-Acl -LiteralPath $item.FullName
+        $owner = ([Security.Principal.NTAccount]$acl.Owner).Translate([Security.Principal.SecurityIdentifier]).Value
+        if ($trusted -notcontains $owner) { throw "Refusing elevated task: $($item.FullName) is owned by $($acl.Owner)" }
+        foreach ($ace in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+            if ($ace.AccessControlType -ne 'Allow' -or $trusted -contains $ace.IdentityReference.Value) { continue }
+            # Inherit-only entries apply to children, not to this item.
+            if ($ace.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
+            # CREATOR OWNER only applies to new children, which inherit an owner we've just checked.
+            if ($ace.IdentityReference.Value -eq 'S-1-3-0') { continue }
+            if (([int] $ace.FileSystemRights) -band $writeBits) {
+                $who = try { $ace.IdentityReference.Translate([Security.Principal.NTAccount]).Value } catch { $ace.IdentityReference.Value }
+                throw "Refusing elevated task: $who can write $($item.FullName). Install it under Program Files or pass an admin-only path."
+            }
+        }
+    }
+}
+
 function Register-ElevatedTask([string]$Name, [string]$Description, [string]$Exe, [string]$Arguments) {
+    Assert-AdminOnly $Exe
     $action = if ($Arguments) {
         New-ScheduledTaskAction -Execute $Exe -Argument $Arguments -WorkingDirectory (Split-Path $Exe)
     } else {
