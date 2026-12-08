@@ -7,12 +7,21 @@
 ; Usage: AutoHotkey64_UIA.exe exit-ahk.ahk "<script path> - AutoHotkey"
 ; The argument is matched against the start of the script's hidden main
 ; window title. Exit code 0: asked it to exit; 1: no such script; 2: usage.
-; It prints nothing: run through ShellExecute (stop-app.ps1 has to, for the
-; UIA build) there is no stdout, and writing to it raises an error dialog.
+; Errors and warnings go to stdout/stderr, never to a dialog. Run through
+; ShellExecute (stop-app.ps1 has to, for the UIA build) there is no console,
+; so they are lost, but nothing pops up either.
 
 #Requires AutoHotkey v2.0
+#ErrorStdOut
+#Warn All, StdOut
 #NoTrayIcon
 #SingleInstance Off
+OnError(LogToConsole)
+
+LogToConsole(err, mode) {
+    try FileAppend Format("{1}: {2} ({3}:{4}) {5}`n", Type(err), err.Message, err.File, err.Line, err.Extra), "**"
+    return 1  ; handled: no dialog
+}
 
 if A_Args.Length != 1
     ExitApp 2
