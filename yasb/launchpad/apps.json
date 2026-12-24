@@ -160,14 +160,6 @@
     "group": null
   },
   {
-    "id": 1790464732106,
-    "title": "Task Manager DeLuxe",
-    "path": "C:\\Users\\simsrw73\\AppData\\Local\\Microsoft\\WinGet\\Packages\\MiTeC.TaskManagerDeLuxe_Microsoft.Winget.Source_8wekyb3d8bbwe\\TMX64.exe",
-    "icon": "C:\\Users\\simsrw73\\.config\\yasb\\launchpad\\icons\\task_manager_deluxe.png",
-    "type": "app",
-    "group": null
-  },
-  {
     "id": 1790464732107,
     "title": "Task Manager TMOG",
     "path": "C:\\Users\\simsrw73\\AppData\\Local\\Programs\\Task Manager TMOG\\Task Manager.exe",
