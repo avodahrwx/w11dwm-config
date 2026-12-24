@@ -7,5 +7,9 @@
   "UseWindowsTerminal": false,
   "ShowOnlyMostUsedCMDs": false,
   "ShowOnlyMostUsedCMDsNumber": 5,
-  "CommandHistory": {}
+  "CommandHistory": {
+    "y": 4,
+    "yazi": 1,
+    "wt.exe -w new --focus new-tab -d C:\\Users\\simsrw73 C:\\Users\\simsrw73\\.local\\share\\scoop\\shims\\yazi.exe": 7
+  }
 }

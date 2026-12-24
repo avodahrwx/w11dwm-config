@@ -8,6 +8,14 @@ class Komorebi {
         return RunWait(this.CommandLine(args), , "Hide")
     }
 
+    ; komorebi reloads komorebi.json when the file changes, so update its timestamp. "komorebic reload-configuration"
+    ; only runs the old komorebi.ps1 and komorebi.ahk, and "replace-configuration" moves every window. komorebi
+    ; ignores the reload while paused.
+    static ReloadConfig() {
+        folder := EnvGet("KOMOREBI_CONFIG_HOME") || EnvGet("USERPROFILE")
+        FileSetTime(, folder "\komorebi.json")
+    }
+
     static Query(args*) {
         tempFile := A_Temp "\komorebic-" A_TickCount ".out"
         try {

@@ -63,7 +63,7 @@ komorebiKeys.Category("Monitors & manager", [
     ["!+s", "swap workspace with other monitor", (*) => Komorebi.SwapWorkspaceWithOtherMonitor()],
     ["!+w", "move window to next monitor", (*) => Komorebi.Run("cycle-move-to-monitor", "next")],
     ["!+r", "retile", (*) => Komorebi.Run("retile")],
-    ["!+o", "reload komorebi config", (*) => Komorebi.Run("reload-configuration")],
+    ["!+o", "reload komorebi config", (*) => Komorebi.ReloadConfig()],
     ["!p", "pause komorebi", (*) => Komorebi.Run("toggle-pause")]
 ])
 
