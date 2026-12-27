@@ -13,6 +13,13 @@
   "border_implementation": "Komorebi",
   "transparency": true,
   "transparency_alpha": 235,
+  "transparency_ignore_rules": [
+    {
+      "kind": "Exe",
+      "id": "zen.exe",
+      "matching_strategy": "Equals"
+    }
+  ],
   "animation": {
     "enabled": true,
     "duration": 180,

@@ -43,8 +43,8 @@ How it all starts at logon (scheduled tasks, elevation, environment): see [`star
   <img src="docs/images/chord-menu.png" width="293" alt="The Win+Space launcher: one key per app, dots for running apps, › for submenus">
 - **Bar:** yasb reads komorebi's state for its workspace and layout widgets. It has a full
   bar on the primary monitor and a slim one on the others. Its theme is
-  [catelier](https://github.com/simsrw73/catelier), which I publish on its own; `sync.ps1`
-  copies the theme's styles from there.
+  [catelier](https://github.com/avodahrwx/catelier) for YASB 3, which I publish on its own.
+  `yasb/` here only has the `config.yaml`; get the theme and widgets from catelier.
 
   ![Left of the bar: launchpad, komorebi controls and layout, workspaces, active window](docs/images/bar-left.png)
   ![Right of the bar: media, system metrics, tray and controls, GitHub and Windows notifications, power menu](docs/images/bar-right.png)
