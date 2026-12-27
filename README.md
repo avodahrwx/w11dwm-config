@@ -26,7 +26,7 @@ How it all starts at logon (scheduled tasks, elevation, environment): see [`star
 - **Keys (AutoHotkey → komorebic):** `autohotkey/WindowManager.ahk` follows komorebi's
   sample whkdrc, with **Alt** as the WM modifier (`Alt+h/j/k/l` to focus, `Alt+1..9` to change workspace,
   `Alt+Shift+1..9` to move a window to a workspace, …). It calls `komorebic` through the small wrapper
-  in `autohotkey/Lib/Komorebi.ahk`. `Alt+/` opens [Legend](https://github.com/simsrw73/Legend.ahk),
+  in `autohotkey/Lib/Komorebi.ahk`. `Alt+/` opens [Legend](https://github.com/avodahrwx/Legend.ahk),
   an overlay listing every binding for the app you're in.
 - **Without komorebi:** `Alt+h/j/k/l` still move focus, to the nearest visible window in that
   direction, crossing to the next monitor at the edge (Legend's `LegendWindows.Focus`).
@@ -36,7 +36,7 @@ How it all starts at logon (scheduled tasks, elevation, environment): see [`star
 
   <img src="docs/images/legend-overlay.png" width="735" alt="Legend's komorebi page: workspace, window and stack keys">
 - **App chords:** `Win+Space` opens a which-key style menu (`autohotkey/Chords.ahk`, built on
-  [Legend](https://github.com/simsrw73/Legend.ahk)'s chord mode). Pressing a key focuses that app, or launches it if it isn't running, and
+  [Legend](https://github.com/avodahrwx/Legend.ahk)'s chord mode). Pressing a key focuses that app, or launches it if it isn't running, and
   komorebi's rules take care of which workspace it lands on. Apps are defined once in
   `autohotkey/Apps.ahk`.
 
@@ -57,7 +57,7 @@ How it all starts at logon (scheduled tasks, elevation, environment): see [`star
 
 ## About this repo
 
-The real files live in my [dotfiles repo](https://github.com/simsrw73/dotfiles-windows), applied to `~/.config`. [`sync.ps1`](sync.ps1)
+The real files live in my [dotfiles repo](https://github.com/avodahrwx/dotfiles-windows), applied to `~/.config`. [`sync.ps1`](sync.ps1)
 copies an explicit allowlist from there into this repo, mirroring deletions, and then
 scans the result for anything that looks like a secret. Flow Launcher plugins are listed in
 [`flowlauncher/plugins.md`](flowlauncher/plugins.md) and the plugin binaries aren't included.
@@ -73,16 +73,16 @@ them for your own machine.
 
 This repo is the desktop part of my dotfiles, published on its own. These are the projects around it:
 
-- **[dotfiles-windows](https://github.com/simsrw73/dotfiles-windows)**: My whole Windows setup, managed with chezmoi: `~/.config`, the PowerShell profile, apps, keys and secrets. The other projects here are either used by it or published from it.
-- **[catelier](https://github.com/simsrw73/catelier)**: A Catppuccin theme for the yasb status bar, in all four flavors with your choice of accent. It's the bar in w11dwm-config and dotfiles-windows.
-- **[zenppuccin](https://github.com/simsrw73/zenppuccin)**: A Catppuccin theme for Zen Browser, in all four flavors with your choice of accent and optional translucency.
-- **[Legend.ahk](https://github.com/simsrw73/Legend.ahk)**: An AutoHotkey v2 library: an Alt+/ overlay of the shortcuts for the app you're in, which-key style chord menus, pickers and a window switcher. It runs the keys in w11dwm-config and dotfiles-windows.
-- **[DotForge](https://github.com/simsrw73/DotForge)**: A PowerShell module that installs and configures command-line tools: XDG paths, fzf pickers, completions, shell hooks. The PowerShell profile in dotfiles-windows loads it, and it sets up Starship to read the starship-p9cat config.
-- **[starship-p9cat](https://github.com/simsrw73/starship-p9cat)**: A Starship prompt in the powerlevel9k style, in Catppuccin colors. It's the prompt in dotfiles-windows, and a port of the CatPow theme from poshcat.omp.
-- **[poshcat.omp](https://github.com/simsrw73/poshcat.omp)**: Catppuccin themes for Oh My Posh, including CatPow, a powerlevel10k-style theme. It was my prompt before Starship; starship-p9cat carries CatPow over.
+- **[dotfiles-windows](https://github.com/avodahrwx/dotfiles-windows)**: My whole Windows setup, managed with chezmoi: `~/.config`, the PowerShell profile, apps, keys and secrets. The other projects here are either used by it or published from it.
+- **[catelier](https://github.com/avodahrwx/catelier)**: A Catppuccin theme for the yasb status bar, in all four flavors with your choice of accent. It's the bar in w11dwm-config and dotfiles-windows.
+- **[zenppuccin](https://github.com/avodahrwx/zenppuccin)**: A Catppuccin theme for Zen Browser, in all four flavors with your choice of accent and optional translucency.
+- **[Legend.ahk](https://github.com/avodahrwx/Legend.ahk)**: An AutoHotkey v2 library: an Alt+/ overlay of the shortcuts for the app you're in, which-key style chord menus, pickers and a window switcher. It runs the keys in w11dwm-config and dotfiles-windows.
+- **[DotForge](https://github.com/avodahrwx/DotForge)**: A PowerShell module that installs and configures command-line tools: XDG paths, fzf pickers, completions, shell hooks. The PowerShell profile in dotfiles-windows loads it, and it sets up Starship to read the starship-p9cat config.
+- **[starship-p9cat](https://github.com/avodahrwx/starship-p9cat)**: A Starship prompt in the powerlevel9k style, in Catppuccin colors. It's the prompt in dotfiles-windows, and a port of the CatPow theme from poshcat.omp.
+- **[poshcat.omp](https://github.com/avodahrwx/poshcat.omp)**: Catppuccin themes for Oh My Posh, including CatPow, a powerlevel10k-style theme. It was my prompt before Starship; starship-p9cat carries CatPow over.
 
 ## License
 
 [MIT](LICENSE) covers my files. `autohotkey/Lib/Legend` is a submodule pointing to
-[simsrw73/Legend.ahk](https://github.com/simsrw73/Legend.ahk), which has its own MIT license.
+[avodahrwx/Legend.ahk](https://github.com/avodahrwx/Legend.ahk), which has its own MIT license.
 Clone with `git clone --recurse-submodules`, or run `git submodule update --init` after cloning.
